@@ -127,8 +127,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
-    allow_headers=["Accept", "Content-Type"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
+    allow_headers=["Accept", "Content-Type", "Authorization", "X-API-Key"],
 )
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}

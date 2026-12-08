@@ -304,6 +304,14 @@
         $('dossier-company').textContent = lead.company;
         $('dossier-score-pill').textContent = `${lead.score} score (${lead.comfortScore}/5)`;
         $('dossier-status-pill').textContent = lead.status;
+        const bookedBtn = $('dossier-booked-btn');
+        if (bookedBtn) {
+            const isBooked = lead.status === 'Booked';
+            bookedBtn.textContent = isBooked ? '✓ Booked' : '✓ Mark booked';
+            bookedBtn.classList.toggle('btn-primary', !isBooked);
+            bookedBtn.classList.toggle('btn-secondary', isBooked);
+            bookedBtn.setAttribute('aria-pressed', String(isBooked));
+        }
         $('dossier-tagline').textContent = lead.tagline;
 
         const siteEl = $('dossier-website');
@@ -506,6 +514,31 @@
         if (state.route === 'analytics') renderAnalytics();
     }
 
+    async function updateLeadStatus(leadId, backendStatus) {
+        try {
+            const resp = await fetch(`${API_BASE}/leads/${encodeURIComponent(leadId)}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: backendStatus }),
+                signal: AbortSignal.timeout(5000),
+            });
+            if (!resp.ok) {
+                showToast(`Could not update lead (${resp.status}).`);
+                return null;
+            }
+            const updatedRow = await resp.json();
+            const mapped = mapBackendLead(updatedRow);
+            const idx = state.leads.findIndex((l) => l.id === mapped.id);
+            if (idx !== -1) {
+                state.leads[idx] = mapped;
+            }
+            return mapped;
+        } catch {
+            showToast('Could not reach FastAPI server to update lead.');
+            return null;
+        }
+    }
+
     function getEnabledRadarSources() {
         return Array.from(document.querySelectorAll('[data-source-toggle]'))
             .filter((btn) => btn.getAttribute('aria-checked') === 'true')
@@ -656,14 +689,12 @@
         }
         const restoreBtn = e.target.closest('[data-restore-id]');
         if (restoreBtn) {
-            const lead = state.leads.find((l) => l.id === restoreBtn.dataset.restoreId);
-            if (lead) {
-                lead.archived = false;
-                lead.status = 'New';
+            updateLeadStatus(restoreBtn.dataset.restoreId, 'new').then((updated) => {
+                if (!updated) return;
                 updateGlobalCounts();
                 renderQueue();
-                showToast(`${lead.company} restored to Active queue.`);
-            }
+                showToast(`${updated.company} restored to Active queue.`);
+            });
             return;
         }
         const switchBtn = e.target.closest('.switch-btn[role="switch"]');
@@ -717,18 +748,28 @@
     $('queue-prev-btn')?.addEventListener('click', () => { if (state.page > 1) { state.page -= 1; renderQueue(); } });
     $('queue-next-btn')?.addEventListener('click', () => { state.page += 1; renderQueue(); });
 
-    function exportLeadsCsv() {
-        const csv = ['ID,Company,Signal,Source,Score,Status,URL']
-            .concat(state.leads.map((l) => `${l.id},"${l.company}","${l.signal}","${l.source}",${l.score},"${l.status}","${l.website}"`))
-            .join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'leadsense-export.csv';
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Exported CSV.');
+    async function exportLeadsCsv() {
+        try {
+            const resp = await fetch(`${API_BASE}/leads/export`, {
+                signal: AbortSignal.timeout(10000),
+            });
+            if (!resp.ok) {
+                showToast(`Could not export CSV (${resp.status}).`);
+                return;
+            }
+            const blob = await resp.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'signal-leads.csv';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Exported CSV from server.');
+        } catch {
+            showToast('Could not reach FastAPI server to export CSV.');
+        }
     }
 
     $('export-csv-btn')?.addEventListener('click', exportLeadsCsv);
@@ -752,22 +793,24 @@
         renderDossier();
         showToast('Regenerated plain-text pitch.');
     });
-    $('dossier-booked-btn')?.addEventListener('click', () => {
+    $('dossier-booked-btn')?.addEventListener('click', async () => {
         const lead = state.leads.find((l) => l.id === state.currentLeadId);
         if (!lead) return;
-        lead.status = 'Booked';
-        lead.pinned = true;
+        const nextStatus = lead.status === 'Booked' ? 'new' : 'booked';
+        const updated = await updateLeadStatus(lead.id, nextStatus);
+        if (!updated) return;
         updateGlobalCounts();
         renderDossier();
-        showToast(`${lead.company} marked as Booked.`);
+        showToast(nextStatus === 'booked' ? `${updated.company} marked as Booked.` : `${updated.company} unmarked as Booked.`);
     });
-    $('dossier-skip-btn')?.addEventListener('click', () => {
+
+    $('dossier-skip-btn')?.addEventListener('click', async () => {
         const lead = state.leads.find((l) => l.id === state.currentLeadId);
         if (!lead) return;
-        lead.archived = true;
-        lead.status = 'Archived';
+        const updated = await updateLeadStatus(lead.id, 'archived');
+        if (!updated) return;
         updateGlobalCounts();
-        showToast(`${lead.company} moved to Archive.`);
+        showToast(`${updated.company} moved to Archive.`);
         navigate('queue', { tab: 'active' });
     });
 
