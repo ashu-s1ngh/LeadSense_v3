@@ -13,6 +13,7 @@ from app.services.providers.base import (
     parse_safe_xml,
     read_limited_body,
     strip_html,
+    fetch_with_safe_redirects,
 )
 
 logger = logging.getLogger(__name__)
@@ -42,12 +43,13 @@ async def _fetch_rss_items(
             if not is_public_https_url(feed_url):
                 continue
             try:
-                async with session.get(feed_url, allow_redirects=False) as response:
-                    if response.status == 429:
-                        raise RateLimitError(f"{source_label} rate limit reached")
-                    if response.status != 200:
-                        continue
-                    raw = await read_limited_body(response)
+                raw = await fetch_with_safe_redirects(
+                    session,
+                    feed_url,
+                    rate_limit_message=f"{source_label} rate limit reached",
+                )
+                if raw is None:
+                    continue
             except (aiohttp.ClientError, TimeoutError):
                 continue
 

@@ -13,6 +13,7 @@ from app.services.providers.base import (
     clip_text,
     parse_safe_xml,
     read_limited_body,
+    fetch_with_safe_redirects,
 )
 
 logger = logging.getLogger(__name__)
@@ -62,14 +63,14 @@ class YouTubeProvider:
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=TIMEOUT_SECONDS), headers=headers) as session:
             for channel_id in channel_ids[:10]:
                 try:
-                    async with session.get(
-                        YT_FEED_URL, params={"channel_id": channel_id}, allow_redirects=False
-                    ) as response:
-                        if response.status == 429:
-                            raise RateLimitError("YouTube rate limit reached")
-                        if response.status != 200:
-                            continue
-                        raw = await read_limited_body(response)
+                    raw = await fetch_with_safe_redirects(
+                        session,
+                        YT_FEED_URL,
+                        params={"channel_id": channel_id},
+                        rate_limit_message="YouTube rate limit reached",
+                    )
+                    if raw is None:
+                        continue
                 except (aiohttp.ClientError, TimeoutError):
                     continue
 

@@ -31,3 +31,5 @@ id_rsa*
 credentials*.json
 secrets*.json
 .DS_Store
+
+_avast_/

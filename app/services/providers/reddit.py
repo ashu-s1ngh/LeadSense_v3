@@ -12,6 +12,7 @@ from app.services.providers.base import (
     TIMEOUT_SECONDS,
     clip_text,
     read_limited_body,
+    fetch_with_safe_redirects,
 )
 
 logger = logging.getLogger(__name__)
@@ -34,12 +35,14 @@ class RedditProvider:
                 url = f"https://www.reddit.com/r/{sub}/search.json"
                 params = {"q": keyword, "restrict_sr": "on", "sort": "new", "limit": PER_SUB}
                 try:
-                    async with session.get(url, params=params, allow_redirects=False) as response:
-                        if response.status == 429:
-                            raise RateLimitError("Reddit rate limit reached")
-                        if response.status != 200:
-                            continue
-                        raw = await read_limited_body(response)
+                    raw = await fetch_with_safe_redirects(
+                        session,
+                        url,
+                        params=params,
+                        rate_limit_message="Reddit rate limit reached",
+                    )
+                    if raw is None:
+                        continue
                 except (aiohttp.ClientError, TimeoutError) as error:
                     raise ProviderError("Reddit request failed") from error
 

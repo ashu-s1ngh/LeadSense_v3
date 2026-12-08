@@ -7,6 +7,8 @@ import aiohttp
 from app.core.url_security import is_public_https_url
 from app.schemas.lead import TEXT_MAX_LENGTH, LeadCreate
 
+from urllib.parse import urljoin
+
 TIMEOUT_SECONDS = 10
 MAX_ANSWER_BYTES = 1_000_000
 READ_BYTES = 65_536
@@ -65,3 +67,41 @@ def parse_safe_xml(body: bytes) -> ET.Element:
         return ET.fromstring(body)
     except ET.ParseError as error:
         raise ProviderError("XML feed is malformed") from error
+
+
+REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+MAX_REDIRECTS = 3
+
+
+async def fetch_with_safe_redirects(
+    session: aiohttp.ClientSession,
+    url: str,
+    *,
+    params: dict[str, object] | None = None,
+    rate_limit_message: str = "Source rate limit reached",
+    max_redirects: int = MAX_REDIRECTS,
+) -> bytes | None:
+    """GET a public HTTPS URL while following up to `max_redirects` safe public HTTPS redirects."""
+    current_url = url
+    current_params = params
+    for _ in range(max_redirects + 1):
+        if not is_public_https_url(current_url):
+            return None
+        async with session.get(current_url, params=current_params, allow_redirects=False) as response:
+            if response.status == 429:
+                raise RateLimitError(rate_limit_message)
+            if response.status in REDIRECT_STATUSES:
+                location = response.headers.get("Location", "").strip()
+                if not location:
+                    return None
+                next_url = urljoin(current_url, location)
+                if not is_public_https_url(next_url):
+                    return None
+                current_url = next_url
+                current_params = None
+                continue
+            if response.status != 200:
+                return None
+            return await read_limited_body(response)
+    return None
+

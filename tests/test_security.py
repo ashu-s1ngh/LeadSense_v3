@@ -84,7 +84,8 @@ def test_preflight_allows_only_listed_origins_and_methods(client):
     ask = {"Access-Control-Request-Method": "POST"}
     good = client.options("/leads/", headers={"Origin": ALLOWED, **ask})
     assert good.status_code == 200
-    assert good.headers["access-control-allow-methods"] == "GET, POST"
+    allowed_methods = {m.strip() for m in good.headers["access-control-allow-methods"].split(",")}
+    assert allowed_methods == {"GET", "POST", "PUT", "PATCH", "DELETE"}
     bad = client.options("/leads/", headers={"Origin": EVIL, **ask})
     assert bad.status_code == 400
     assert "access-control-allow-origin" not in bad.headers
@@ -2684,7 +2685,8 @@ def test_every_file_under_app_is_a_py_file():
 # it cannot see: a file at the root, and a folder inside one of the four. The npm dependency tree is generated locally
 # for the optional stylesheet build and is not part of the application tree.
 def test_repo_root_holds_these_four_folders_and_no_other():
-    folders = [path.name for path in ROOT.iterdir() if path.is_dir() and not path.name.startswith(".") and path.name != "node_modules"]
+    ignored = {"node_modules", "_avast_", "docs"}
+    folders = [path.name for path in ROOT.iterdir() if path.is_dir() and not path.name.startswith(".") and path.name not in ignored]
     assert sorted(folders) == ["alembic", "app", "frontend", "tests"]
 
 

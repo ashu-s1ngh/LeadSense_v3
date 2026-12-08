@@ -15,6 +15,7 @@ from app.services.providers.base import (
     clip_text,
     is_public_https_url,
     read_limited_body,
+    fetch_with_safe_redirects,
 )
 
 logger = logging.getLogger(__name__)
@@ -44,12 +45,13 @@ class JobBoardProvider:
                     continue
                 url = f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs"
                 try:
-                    async with session.get(url, allow_redirects=False) as response:
-                        if response.status == 429:
-                            raise RateLimitError("Greenhouse rate limit reached")
-                        if response.status != 200:
-                            continue
-                        raw = await read_limited_body(response)
+                    raw = await fetch_with_safe_redirects(
+                        session,
+                        url,
+                        rate_limit_message="Greenhouse rate limit reached",
+                    )
+                    if raw is None:
+                        continue
                 except (aiohttp.ClientError, TimeoutError):
                     continue
 
