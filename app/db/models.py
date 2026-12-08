@@ -109,3 +109,25 @@ class ScanRun(Base):
     error_type: Mapped[str | None] = mapped_column(String(80), nullable=True)
     started_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=lambda: datetime.now(timezone.utc))
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+
+class RadarConfig(Base):
+    __tablename__ = "radar_configs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    industry: Mapped[str] = mapped_column(String(200), default="B2B SaaS, AI tools")
+    company_size: Mapped[str] = mapped_column(String(100), default="2-50 employees")
+    offer: Mapped[str] = mapped_column(String(200), default="Product videos & creative strategy")
+    target_location: Mapped[str] = mapped_column(String(200), default="India")
+    enabled_sources: Mapped[list[str]] = mapped_column(
+        JSON, default=lambda: ["product_hunt", "vc_funding", "show_hn", "reddit", "github"]
+    )
+    weight_gap: Mapped[int] = mapped_column(Integer, default=40)
+    weight_recency: Mapped[int] = mapped_column(Integer, default=30)
+    weight_fit: Mapped[int] = mapped_column(Integer, default=20)
+    weight_contact: Mapped[int] = mapped_column(Integer, default=10)
+    auto_tune: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )

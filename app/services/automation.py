@@ -8,6 +8,7 @@ from app.db.session import AsyncSessionLocal as session_factory
 
 logger = logging.getLogger(__name__)
 
+
 async def auto_sync_github_gigs():
     logger.info("Background sync started")
     provider = GitHubProvider()
@@ -18,7 +19,6 @@ async def auto_sync_github_gigs():
         logger.error("Background sync failed: %s", e)
         return
     except Exception as e:
-        # Type only: an error nobody raised on purpose can carry in its text what it choked on, a lead's field for one.
         logger.error("Background sync failed: %s", type(e).__name__)
         return
 
@@ -26,7 +26,6 @@ async def auto_sync_github_gigs():
         async with session_factory() as db:
             saved_leads = await save_new_leads(db, fetched_leads)
     except SQLAlchemyError as e:
-        # Type only: the error text carries the SQL statement with lead values.
         logger.error("Background sync could not save leads: %s", type(e).__name__)
         return
 

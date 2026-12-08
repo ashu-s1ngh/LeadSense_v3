@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     # pydantic repeats a refused value in its error the way the failing check received it. `hide_token` is the
     # outer of the two and runs first, so `plain_token` receives it hidden; in the other order the error shows it.
     GITHUB_TOKEN: Annotated[SecretStr, AfterValidator(plain_token), BeforeValidator(hide_token)] = SecretStr("")
+    AUTH_REQUIRED: bool = False
+    API_WRITE_KEY: Annotated[SecretStr, AfterValidator(plain_token), BeforeValidator(hide_token)] = SecretStr("")
+    SYNC_KEYWORDS: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["fastapi"], max_length=20)
     GREENHOUSE_BOARDS: Annotated[list[str], NoDecode] = Field(default_factory=list, max_length=50)
     RSS_FEED_URLS: Annotated[list[str], NoDecode] = Field(default_factory=list, max_length=50)
     YOUTUBE_CHANNEL_IDS: Annotated[list[str], NoDecode] = Field(default_factory=list, max_length=50)
@@ -145,7 +148,7 @@ class Settings(BaseSettings):
             origins.append(f"{scheme}://{host}{normalized_port}")
         return origins
 
-    @field_validator("GREENHOUSE_BOARDS", "RSS_FEED_URLS", "YOUTUBE_CHANNEL_IDS", mode="before")
+    @field_validator("GREENHOUSE_BOARDS", "RSS_FEED_URLS", "YOUTUBE_CHANNEL_IDS", "SYNC_KEYWORDS", mode="before")
     @classmethod
     def parse_source_lists(cls, value):
         items = value.split(",") if isinstance(value, str) else list(value or [])

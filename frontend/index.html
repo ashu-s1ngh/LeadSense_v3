@@ -3,150 +3,578 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#17191c">
+    <meta name="theme-color" content="#13141f">
     <link rel="stylesheet" href="./tailwind.css">
     <link rel="stylesheet" href="./styles.css">
-    <title>LeadSense | Opportunity overview</title>
-
+    <title>Signal | LeadSense</title>
 </head>
-<body class="h-screen overflow-hidden font-sans text-ink">
-    <div class="app-shell flex h-full min-h-full w-full flex-col md:flex-row">
-        <aside class="sidebar flex w-full md:w-[94px] shrink-0 flex-row md:flex-col items-center justify-between md:justify-start bg-ink px-5 md:px-0 py-3 md:py-7 text-white">
-            <div class="sidebar-logo flex h-[38px] w-[38px] md:h-12 md:w-12 items-center justify-center rounded-2xl bg-butter text-ink shadow-lg shadow-black/10" role="img" aria-label="LeadSense logo">
-                <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-7 4.5 14 2.5-7H21"/></svg>
-            </div>
+<body>
+    <div class="signal-shell">
+        <aside class="signal-sidebar" aria-label="Workspace sidebar">
+            <a href="#radar" class="sidebar-brand" id="brand-home">signal</a>
 
-            <nav class="flex flex-row items-center justify-end gap-5 md:mt-16 md:flex-1 md:flex-col md:justify-start md:gap-8" aria-label="Primary navigation">
-                <a id="overview-nav" href="#overview" class="nav-item active relative" aria-label="Overview" title="Overview">
-                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-                </a>
-                <a id="opportunities-nav" href="#opportunities" class="nav-item relative" aria-label="Opportunities" title="Opportunities">
-                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2Z"/></svg>
-                </a>
-                <a id="analytics-nav" href="#analytics" class="nav-item relative" aria-label="Analytics" title="Analytics">
-                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V4M16 19v-7M22 19H2"/></svg>
-                </a>
-                <a id="stack-nav" href="#stack" class="nav-item relative" aria-label="Tech stack" title="Tech stack">
-                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/></svg>
-                </a>
+            <div class="sidebar-section-label">Workspace</div>
+            <div class="workspace-pill" id="sidebar-workspace-name">LeadSense</div>
+
+            <div class="sidebar-section-label">Navigation</div>
+            <nav class="sidebar-nav" aria-label="Primary navigation">
+                <button type="button" class="signal-nav-btn active" data-route="radar" id="nav-radar">
+                    <span class="nav-label-wrap">Signal radar</span>
+                </button>
+                <button type="button" class="signal-nav-btn" data-route="queue" id="nav-queue">
+                    <span class="nav-label-wrap">Lead queue</span>
+                    <span class="nav-badge" id="nav-queue-count">0</span>
+                </button>
+                <button type="button" class="signal-nav-btn" data-route="outreach" id="nav-outreach">
+                    <span class="nav-label-wrap">↗ Outreach</span>
+                    <span class="nav-badge" id="nav-outreach-count">0</span>
+                </button>
+                <button type="button" class="signal-nav-btn" data-route="analytics" id="nav-analytics">
+                    <span class="nav-label-wrap">Analytics</span>
+                </button>
             </nav>
 
+            <div class="sidebar-divider"></div>
+
+            <button type="button" class="signal-nav-btn" data-route="billing" id="nav-billing">
+                <span class="nav-label-wrap">⚙ Plans &amp; billing</span>
+            </button>
+
+            <div class="sidebar-spacer"></div>
+
+            <div class="sidebar-quota-card">
+                <p class="quota-title">Discovery quota</p>
+                <p class="quota-sub" id="sidebar-quota-text">0 of 250 leads discovered</p>
+                <div class="quota-track"><div class="quota-fill" id="sidebar-quota-bar"></div></div>
+                <button type="button" class="quota-link" data-route="billing">View your plan ↗</button>
+            </div>
+
+            <div class="sidebar-footer">
+                <p class="sidebar-footer-title">Local workspace</p>
+                <p class="sidebar-footer-sub" id="sidebar-footer-sub">0 leads in database</p>
+            </div>
         </aside>
 
-        <main class="main-panel custom-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto rounded-t-[22px] md:rounded-l-[38px] md:rounded-tr-none bg-white" id="overview">
-            <div class="mx-auto w-full max-w-[1440px] flex-1 px-5 py-6 sm:px-8 sm:py-8 lg:px-10">
-                <!-- Q32: below sm the header wraps and its controls take a second row at full width, where the search box fills what the refresh button leaves. Each class that does this has its sm: counterpart on the same element, so from sm up the header is as it always was. -->
-                <header class="rise-in mb-8 flex flex-wrap items-center justify-between gap-4 sm:flex-nowrap">
-                    <div>
-                        <p class="mb-1 text-xs font-semibold uppercase tracking-[.18em] text-slate-400">Your command center</p>
-                        <h1 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">Overview</h1>
-                    </div>
-                    <div class="flex w-full items-center gap-3 sm:w-auto sm:gap-5">
-                        <label class="relative flex-1 sm:flex-initial">
-                            <span class="sr-only">Search opportunities</span>
-                            <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-                            <input id="search-input" type="search" placeholder="Search leads" class="w-full rounded-full bg-slate-50 py-2.5 pl-9 pr-4 text-sm ring-0 focus:bg-white focus:ring-2 focus:ring-slate-200 sm:w-44 lg:w-56">
-                        </label>
-                        <button id="refresh-button" class="rounded-full p-2 text-slate-400 hover:bg-slate-50 hover:text-ink" aria-label="Refresh leads" title="Refresh leads">
-                            <svg class="sync-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-14.9-3M4 5v4h4M4 13a8.1 8.1 0 0 0 14.9 3M20 19v-4h-4"/></svg>
-                        </button>
-                    </div>
-                </header>
+        <div class="signal-main">
+            <header class="signal-topbar">
+                <div class="topbar-breadcrumb" id="topbar-breadcrumb">
+                    <span>Workspace</span>
+                    <span>/</span>
+                    <strong>Signal radar</strong>
+                </div>
+                <div class="topbar-status">
+                    <span><span class="status-dot" aria-hidden="true"></span><span id="system-status-text">Checking API…</span></span>
+                    <button type="button" class="cmd-k-btn" id="open-cmd-k" aria-label="Quick navigation">⌘ K</button>
+                </div>
+            </header>
 
-                <section id="analytics" class="mb-9">
-                    <div class="rise-in rise-1 mb-3 flex items-center justify-between">
-                        <h2 class="font-display text-base font-bold sm:text-lg">Pipeline health</h2>
-                        <span id="last-updated" class="text-xs font-medium text-slate-400">Waiting for sync</span>
+            <main class="signal-content" id="signal-main">
+                <!-- VIEW 1: SIGNAL RADAR -->
+                <section id="view-radar" class="view-enter">
+                    <div class="page-header">
+                        <div>
+                            <p class="page-eyebrow">Signal radar</p>
+                            <h1 class="page-title">Find the right signal in the noise.</h1>
+                            <p class="page-subtitle">Define your ideal client. We’ll surface the moments that make reaching out relevant.</p>
+                        </div>
+                        <div class="header-actions">
+                            <button type="button" class="btn-primary" id="run-discovery-btn">↻ Run discovery</button>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                        <article class="rise-in rise-1 soft-card relative min-h-[220px] overflow-hidden rounded-[25px] bg-mist p-5 sm:p-6 lg:col-span-6">
-                            <div class="relative z-10 flex items-start justify-between">
-                                <div>
-                                    <p class="mb-2 text-sm font-medium text-slate-500">Total opportunities</p>
-                                    <p id="total-leads" class="font-display text-4xl font-bold tabular-nums tracking-tight">—</p>
+
+                    <div class="grid-2-1">
+                        <div class="stack-col">
+                            <article class="surface-card">
+                                <h2 class="card-title">Ideal client profile</h2>
+                                <p class="card-subtitle">Who should your next client look like?</p>
+                                <div class="grid-2-eq mt-5">
+                                    <div>
+                                        <label class="field-label" for="icp-industry">Industry</label>
+                                        <input class="text-input" id="icp-industry" type="text" placeholder="e.g. B2B SaaS, developer tools">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="icp-size">Company size</label>
+                                        <input class="text-input" id="icp-size" type="text" placeholder="e.g. 2–50 employees">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="icp-offer">What you offer</label>
+                                        <input class="text-input" id="icp-offer" type="text" placeholder="e.g. Product videos &amp; creative strategy">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="icp-location">Target location</label>
+                                        <input class="text-input" id="icp-location" type="text" placeholder="e.g. United States, Europe">
+                                    </div>
                                 </div>
-                                <span class="rounded-full bg-ink px-3 py-1.5 text-[11px] font-semibold text-white">Last 7 days</span>
-                            </div>
-                            <div class="pointer-events-none absolute bottom-10 left-0 right-0 h-[100px] opacity-80">
-                                <svg id="pipeline-chart" class="h-full w-full" viewBox="0 0 600 135" preserveAspectRatio="none" role="img" aria-label="New leads created per day over the last seven days"></svg>
-                            </div>
-                            <div class="absolute bottom-5 left-6 right-6 z-10 flex justify-between text-[10px] font-bold tracking-wider text-slate-500" aria-hidden="true"><span id="pipeline-label-0"></span><span id="pipeline-label-1"></span><span id="pipeline-label-2"></span><span id="pipeline-label-3"></span></div>
-                        </article>
+                            </article>
 
-                        <div id="stack" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 lg:col-span-6">
-                            <article class="rise-in rise-2 soft-card flex min-h-[220px] flex-col justify-between rounded-[25px] bg-lavender p-5">
-                                <div><p class="mb-2 text-xs font-semibold text-slate-500">High matches</p><p id="high-score" class="font-display text-2xl font-bold tabular-nums">—</p></div>
-                                <div class="flex items-end justify-between"><span class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-bold text-violet-700 shadow-sm">4+</span><span class="text-xs font-bold text-violet-700">score</span></div>
+                            <article class="surface-card">
+                                <h2 class="card-title">Signal sources</h2>
+                                <p class="card-subtitle">Look for buying intent where your clients are already active.</p>
+                                <div class="grid-2-eq mt-5">
+                                    <div class="toggle-row">
+                                        <div>
+                                            <p class="row-title">Product Hunt</p>
+                                            <p class="row-sub">New launches &amp; product updates</p>
+                                        </div>
+                                        <button type="button" class="switch-btn" role="switch" aria-checked="true" data-source-toggle="product_hunt" aria-label="Toggle Product Hunt"><span class="switch-knob"></span></button>
+                                    </div>
+                                    <div class="toggle-row">
+                                        <div>
+                                            <p class="row-title">VC Funding</p>
+                                            <p class="row-sub">Venture &amp; startup funding feeds</p>
+                                        </div>
+                                        <button type="button" class="switch-btn" role="switch" aria-checked="true" data-source-toggle="vc_funding" aria-label="Toggle VC Funding"><span class="switch-knob"></span></button>
+                                    </div>
+                                    <div class="toggle-row">
+                                        <div>
+                                            <p class="row-title">Show HN</p>
+                                            <p class="row-sub">Founders building in public</p>
+                                        </div>
+                                        <button type="button" class="switch-btn" role="switch" aria-checked="true" data-source-toggle="show_hn" aria-label="Toggle Show HN"><span class="switch-knob"></span></button>
+                                    </div>
+                                    <div class="toggle-row">
+                                        <div>
+                                            <p class="row-title">Reddit</p>
+                                            <p class="row-sub">B2B SaaS &amp; startup intent</p>
+                                        </div>
+                                        <button type="button" class="switch-btn" role="switch" aria-checked="true" data-source-toggle="reddit" aria-label="Toggle Reddit"><span class="switch-knob"></span></button>
+                                    </div>
+                                    <div class="toggle-row">
+                                        <div>
+                                            <p class="row-title">GitHub</p>
+                                            <p class="row-sub">Open-source &amp; dev-tool signals</p>
+                                        </div>
+                                        <button type="button" class="switch-btn" role="switch" aria-checked="true" data-source-toggle="github" aria-label="Toggle GitHub"><span class="switch-knob"></span></button>
+                                    </div>
+                                    <div class="toggle-row">
+                                        <div>
+                                            <p class="row-title">YouTube</p>
+                                            <p class="row-sub">Channel upload cadence gaps</p>
+                                        </div>
+                                        <button type="button" class="switch-btn" role="switch" aria-checked="false" data-source-toggle="youtube" aria-label="Toggle YouTube"><span class="switch-knob"></span></button>
+                                    </div>
+                                </div>
                             </article>
-                            <article class="rise-in rise-3 soft-card flex min-h-[220px] flex-col justify-between rounded-[25px] bg-sage p-5">
-                                <div><p class="mb-2 text-xs font-semibold text-slate-500">Avg. score</p><p id="average-score" class="font-display text-2xl font-bold tabular-nums">—</p></div>
-                                <div class="flex items-end justify-between"><span class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-bold text-emerald-700 shadow-sm">★</span><span class="text-xs font-bold text-emerald-700">/ 5</span></div>
+
+                            <article class="surface-card">
+                                <h2 class="card-title">Quality over quantity. Always.</h2>
+                                <p class="card-subtitle">Deep research only runs when you open a lead, keeping discovery lean.</p>
+                                <div class="mt-4 flex flex-wrap gap-2">
+                                    <span class="pill pill-green">✓ On-demand deep research</span>
+                                    <span class="pill pill-green">✓ No bulk crawling</span>
+                                </div>
                             </article>
-                            <article class="rise-in rise-4 soft-card flex min-h-[220px] flex-col justify-between rounded-[25px] bg-butter p-5">
-                                <div><p class="mb-2 text-xs font-semibold text-slate-500">Sources</p><p id="source-count" class="font-display text-2xl font-bold tabular-nums">—</p></div>
-                                <div class="flex items-end justify-between"><span class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-bold text-amber-700 shadow-sm">↗</span><span class="text-xs font-bold text-amber-700">types</span></div>
+                        </div>
+
+                        <div class="stack-col">
+                            <article class="dark-card">
+                                <span class="pill pill-green">RADAR READY</span>
+                                <h2 class="mt-4 text-xl font-bold leading-snug text-white">Always listening.<br>Only relevant signals.</h2>
+                                <p class="mt-2 text-xs text-slate-400">Connected to your FastAPI lead pipeline.</p>
+                                <div class="my-4 h-px bg-slate-800"></div>
+                                <div class="flex justify-between text-xs text-slate-300">
+                                    <span class="text-slate-400">Last discovery</span>
+                                    <strong id="radar-last-discovery">Not synced yet</strong>
+                                </div>
+                                <div class="mt-2 flex justify-between text-xs text-slate-300">
+                                    <span class="text-slate-400">Leads in database</span>
+                                    <strong id="radar-lead-count">0</strong>
+                                </div>
                             </article>
-                            <article class="rise-in rise-5 soft-card flex min-h-[220px] flex-col justify-between rounded-[25px] bg-slate-100 p-5">
-                                <div><p class="mb-2 text-xs font-semibold text-slate-500">Top stack</p><p id="top-stack" class="one-line font-display text-2xl font-bold">—</p></div>
-                                <div class="flex items-end justify-between"><span class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-bold text-slate-700 shadow-sm">⌘</span><span id="top-stack-count" class="text-xs font-bold text-slate-500">— leads</span></div>
+
+                            <article class="surface-card">
+                                <h2 class="card-title">Make every score yours.</h2>
+                                <p class="card-subtitle">Prioritize the signals that matter most.</p>
+                                <div class="mt-5 flex flex-col gap-4">
+                                    <div>
+                                        <div class="flex justify-between text-xs font-semibold">
+                                            <label for="weight-gap">Video / content gap</label>
+                                            <span id="weight-gap-val">40%</span>
+                                        </div>
+                                        <input id="weight-gap" class="range-slider mt-1" type="range" min="0" max="100" value="40">
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between text-xs font-semibold">
+                                            <label for="weight-recency">Recent activity</label>
+                                            <span id="weight-recency-val">30%</span>
+                                        </div>
+                                        <input id="weight-recency" class="range-slider mt-1" type="range" min="0" max="100" value="30">
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between text-xs font-semibold">
+                                            <label for="weight-fit">Company fit</label>
+                                            <span id="weight-fit-val">20%</span>
+                                        </div>
+                                        <input id="weight-fit" class="range-slider mt-1" type="range" min="0" max="100" value="20">
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between text-xs font-semibold">
+                                            <label for="weight-contact">Contact confidence</label>
+                                            <span id="weight-contact-val">10%</span>
+                                        </div>
+                                        <input id="weight-contact" class="range-slider mt-1" type="range" min="0" max="100" value="10">
+                                    </div>
+                                </div>
+                                <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+                                    <span class="text-xs text-slate-500">Auto-tune from Booked / Skip feedback</span>
+                                    <button type="button" class="switch-btn" role="switch" aria-checked="true" id="auto-tune-toggle" aria-label="Toggle auto-tune"><span class="switch-knob"></span></button>
+                                </div>
                             </article>
+
+                            <div class="flex justify-end">
+                                <button type="button" class="btn-primary" id="save-radar-btn">Save configuration</button>
+                            </div>
                         </div>
                     </div>
                 </section>
 
-                <section id="opportunities" class="rise-in rise-6 pb-10">
-                    <div class="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <!-- VIEW 2: LEAD QUEUE & ARCHIVE -->
+                <section id="view-queue" class="view-enter hidden">
+                    <div class="page-header">
                         <div>
-                            <h2 class="font-display text-xl font-bold tracking-tight">Latest opportunities</h2>
-                            <p class="mt-1 text-sm text-slate-400">Fresh GitHub issues matched to your skill matrix.</p>
+                            <p class="page-eyebrow" id="queue-eyebrow">Discover · Qualify · Connect</p>
+                            <h1 class="page-title" id="queue-title">Your next great client, in sight.</h1>
+                            <p class="page-subtitle" id="queue-subtitle">Fresh signals. Real opportunities. A lead queue built around your ideal client.</p>
                         </div>
-                        <div class="flex flex-wrap gap-2">
-                            <label class="sr-only" for="score-filter">Filter by score</label>
-                            <select id="score-filter" class="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 focus:border-slate-300">
-                                <option value="all">All scores</option>
-                                <option value="4">Score 4+</option>
-                                <option value="5">Score 5+</option>
-                            </select>
-                            <label class="sr-only" for="sort-select">Sort leads</label>
-                            <select id="sort-select" class="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 focus:border-slate-300">
-                                <option value="newest">Newest first</option>
-                                <option value="score">Highest score</option>
-                                <option value="oldest">Oldest first</option>
-                            </select>
+                        <div class="header-actions">
+                            <button type="button" class="btn-primary" id="queue-primary-cta">↻ Discover leads</button>
                         </div>
                     </div>
 
-                    <div class="soft-card overflow-hidden rounded-[25px] border border-slate-100 bg-white">
-                        <div class="table-wrap overflow-x-auto">
-                            <table class="leads-table w-full text-left">
-                                <thead class="border-b border-slate-100 bg-slate-50/60 text-[10px] font-bold uppercase tracking-[.14em] text-slate-400">
-                                    <tr><th class="px-5 py-4">Opportunity</th><th class="px-4 py-4">Source</th><th class="px-4 py-4">Tech stack</th><th class="px-4 py-4 text-center">Match</th><th class="px-5 py-4 text-right">Open</th></tr>
-                                </thead>
-                                <tbody id="leads-table-body" class="divide-y divide-slate-50"></tbody>
+                    <div class="kpi-grid" id="queue-kpis"></div>
+
+                    <div class="filter-bar">
+                        <div class="filter-left">
+                            <input id="queue-search" class="text-input search-box" type="search" placeholder="Search titles, authors, or tech stack...">
+                            <select id="queue-source-filter" class="select-input" aria-label="Filter by source">
+                                <option value="all">All sources</option>
+                            </select>
+                            <select id="queue-score-filter" class="select-input" aria-label="Filter by score">
+                                <option value="0" selected>All scores</option>
+                                <option value="60">Score: 60+</option>
+                                <option value="80">Score: 80+</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs text-slate-400" id="queue-scan-label">Waiting for sync</span>
+                            <button type="button" class="btn-secondary" id="export-csv-btn">↓ Export</button>
+                        </div>
+                    </div>
+
+                    <div class="table-card">
+                        <div class="tabs-header">
+                            <div class="tab-group">
+                                <button type="button" class="tab-btn active" id="tab-active-leads">Active <span class="tab-count" id="active-count-badge">0</span></button>
+                                <button type="button" class="tab-btn" id="tab-archived-leads">Archive <span class="tab-count" id="archive-count-badge">0</span></button>
+                            </div>
+                            <select id="queue-sort" class="select-input my-2" aria-label="Sort leads">
+                                <option value="score">Sorted by highest intent ↓</option>
+                                <option value="newest">Newest first</option>
+                            </select>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="signal-table">
+                                <thead id="queue-table-head"></thead>
+                                <tbody id="queue-table-body"></tbody>
                             </table>
                         </div>
-                        <div class="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 text-xs font-medium text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-                            <span id="pagination-info">No opportunities yet</span>
-                            <div class="flex gap-2"><button id="prev-page" class="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Previous</button><button id="next-page" class="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Next</button></div>
+                        <div class="table-footer">
+                            <span id="queue-pagination-info">Showing 0 leads</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" class="btn-secondary" id="queue-prev-btn">←</button>
+                                <span id="queue-page-num" class="px-2 font-semibold text-slate-700">1</span>
+                                <button type="button" class="btn-secondary" id="queue-next-btn">→</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lavender-card flex flex-wrap items-center justify-between gap-4" id="queue-lifecycle-banner">
+                        <div>
+                            <p class="row-title" id="banner-title">Fresh signals. Protected conversations.</p>
+                            <p class="row-sub" id="banner-sub">14-day launch / Reddit window · 30-day YouTube window · In Outreach, Replied &amp; Booked never auto-expire.</p>
+                        </div>
+                        <button type="button" class="btn-soft-violet" id="banner-action-btn">View archive →</button>
+                    </div>
+                </section>
+
+                <!-- VIEW 3: LEAD DOSSIER -->
+                <section id="view-dossier" class="view-enter hidden">
+                    <div class="mb-3">
+                        <button type="button" class="quota-link text-slate-500" id="back-to-queue-btn">← Back to lead queue</button>
+                    </div>
+                    <div class="page-header">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <h1 class="page-title" id="dossier-company">—</h1>
+                                <span class="pill pill-green" id="dossier-score-pill">—</span>
+                                <span class="pill pill-neutral" id="dossier-status-pill">—</span>
+                            </div>
+                            <p class="page-subtitle" id="dossier-tagline">—</p>
+                        </div>
+                        <div class="header-actions">
+                            <button type="button" class="btn-secondary" id="dossier-skip-btn">Archive lead</button>
+                            <button type="button" class="btn-primary" id="dossier-booked-btn">✓ Mark booked</button>
+                        </div>
+                    </div>
+
+                    <div class="grid-2-1">
+                        <div class="stack-col">
+                            <article class="surface-card">
+                                <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                                    <div>
+                                        <p class="field-label">SOURCE URL</p>
+                                        <a id="dossier-website" href="#" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-slate-900 underline-offset-2 hover:underline">—</a>
+                                    </div>
+                                    <div>
+                                        <p class="field-label">CATEGORY</p>
+                                        <p class="text-sm font-semibold" id="dossier-size">—</p>
+                                    </div>
+                                    <div>
+                                        <p class="field-label">CONFIDENCE</p>
+                                        <p class="text-sm font-semibold" id="dossier-industry">—</p>
+                                    </div>
+                                    <div>
+                                        <p class="field-label">DISCOVERED VIA</p>
+                                        <p class="text-sm font-semibold" id="dossier-source">—</p>
+                                    </div>
+                                </div>
+                                <p class="mt-4 text-xs font-medium text-emerald-700" id="dossier-protection-note"></p>
+                            </article>
+
+                            <article class="surface-card">
+                                <div class="flex items-start justify-between gap-3">
+                                    <h2 class="card-title">Signal rationale &amp; matched stack</h2>
+                                    <span class="pill pill-violet">SCORING BREAKDOWN</span>
+                                </div>
+                                <p class="mt-4 text-base font-bold text-slate-900" id="dossier-gap-title">—</p>
+                                <p class="mt-2 text-sm leading-relaxed text-slate-600" id="dossier-gap-body">—</p>
+                                <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs" id="dossier-stack-pills"></div>
+                            </article>
+
+                            <article class="surface-card">
+                                <h2 class="card-title">Activity timeline</h2>
+                                <p class="card-subtitle">Recorded events for this lead</p>
+                                <div class="timeline-list" id="dossier-timeline"></div>
+                            </article>
+                        </div>
+
+                        <div class="stack-col">
+                            <article class="surface-card">
+                                <h2 class="text-lg font-bold text-slate-900">Outreach composer</h2>
+                                <p class="mt-3 text-sm font-bold text-slate-900" id="dossier-contact-name">—</p>
+                                <p class="text-xs text-slate-500" id="dossier-contact-role">—</p>
+                                <div class="mt-3" id="dossier-email-status"></div>
+
+                                <div class="mt-5 border-t border-slate-100 pt-4">
+                                    <p class="field-label">YOUR PITCH</p>
+                                    <div class="tab-group mb-3">
+                                        <button type="button" class="tab-btn active" id="pitch-tab-email">Email</button>
+                                        <button type="button" class="tab-btn" id="pitch-tab-dm">Direct message</button>
+                                    </div>
+                                    <textarea id="dossier-pitch-box" class="pitch-textarea" aria-label="Outreach pitch"></textarea>
+                                    <p class="mt-2 text-xs text-slate-400" id="dossier-pitch-meta">Plain text · No tracking pixels</p>
+
+                                    <div class="mt-4">
+                                        <a id="open-gmail-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary w-full">Open in Gmail ↗</a>
+                                    </div>
+                                    <div class="mt-3 flex items-center justify-between text-xs font-semibold">
+                                        <button type="button" class="quota-link text-indigo-600" id="regenerate-pitch-btn">↻ Regenerate</button>
+                                        <button type="button" class="quota-link text-slate-500" id="copy-dm-btn">Copy text</button>
+                                    </div>
+                                </div>
+                            </article>
                         </div>
                     </div>
                 </section>
 
-                <section class="rise-in rise-6 relative overflow-hidden rounded-[25px] bg-ink p-6 text-white shadow-xl shadow-slate-300/30 sm:p-8">
-                    <div class="relative z-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+                <!-- VIEW 4: OUTREACH -->
+                <section id="view-outreach" class="view-enter hidden">
+                    <div class="page-header">
                         <div>
-                            <h2 class="font-display text-xl font-bold sm:text-2xl">Keep your opportunity radar on.</h2>
-                            <p class="mt-2 max-w-xl text-sm leading-6 text-slate-400">Find GitHub opportunities, score their fit, and keep potential matches in one focused pipeline.</p>
+                            <p class="page-eyebrow">Outreach</p>
+                            <h1 class="page-title">A little follow-through goes a long way.</h1>
+                            <p class="page-subtitle">Keep every conversation moving, without losing the human touch.</p>
                         </div>
-                        <button id="sync-button" class="group inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-mist px-5 py-3 text-sm font-bold text-slate-900 hover:bg-white disabled:cursor-wait disabled:opacity-70"><svg class="sync-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8.1 8.1 0 0 0-14.9-3M4 5v4h4M4 13a8.1 8.1 0 0 0 14.9 3M20 19v-4h-4"/></svg><svg class="sync-tick text-emerald-700" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Force sync now</span></button>
                     </div>
-                    <svg class="pointer-events-none absolute -right-8 -top-20 opacity-10" width="300" height="300" viewBox="0 0 300 300" fill="none" aria-hidden="true"><circle cx="150" cy="150" r="105" stroke="white" stroke-width="2"/><circle cx="150" cy="150" r="145" stroke="white"/><path d="m30 245 220-190M115 300 300 115" stroke="white" stroke-width="2"/></svg>
+
+                    <div class="kpi-grid" id="outreach-kpis"></div>
+
+                    <div class="grid-2-1 mb-5">
+                        <article class="surface-card">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <h2 class="card-title">Ready for outreach</h2>
+                                    <span class="pill pill-violet" id="outreach-due-badge">0 leads</span>
+                                </div>
+                            </div>
+                            <p class="card-subtitle">Active leads queued from your database.</p>
+                            <div class="mt-4 divide-y divide-slate-100" id="outreach-due-list"></div>
+                        </article>
+
+                        <div class="stack-col">
+                            <article class="lavender-card">
+                                <h2 class="card-title">Deliverability, by design.</h2>
+                                <p class="mt-2 text-xs leading-relaxed text-slate-600">Sent by you, from Gmail. Always plain text. No invisible pixels. No cold email blasts.</p>
+                                <div class="mt-3"><span class="pill pill-violet">✓ Human send only</span></div>
+                            </article>
+                        </div>
+                    </div>
                 </section>
-            </div>
-        </main>
+
+                <!-- VIEW 5: ANALYTICS -->
+                <section id="view-analytics" class="view-enter hidden">
+                    <div class="page-header">
+                        <div>
+                            <p class="page-eyebrow">Performance</p>
+                            <h1 class="page-title">Better signals. Real conversations.</h1>
+                            <p class="page-subtitle">Live metrics computed directly from your lead database.</p>
+                        </div>
+                        <div class="header-actions">
+                            <button type="button" class="btn-secondary" id="export-report-btn">↓ Export CSV</button>
+                        </div>
+                    </div>
+
+                    <div class="kpi-grid" id="analytics-kpis"></div>
+
+                    <div class="grid-2-1 mb-5">
+                        <article class="surface-card">
+                            <div class="flex items-start justify-between gap-4">
+                                <div>
+                                    <h2 class="card-title">Discovery volume (last 7 days)</h2>
+                                    <p class="card-subtitle">Leads created per day in your database</p>
+                                </div>
+                                <span class="pill pill-violet">Leads</span>
+                            </div>
+                            <div class="mt-4">
+                                <svg id="analytics-trend-svg" viewBox="0 0 600 180" class="w-full h-44" role="img" aria-label="Leads created over the last 7 days"></svg>
+                            </div>
+                        </article>
+
+                        <article class="surface-card">
+                            <h2 class="card-title">Pipeline funnel</h2>
+                            <p class="card-subtitle">Status breakdown across stored leads</p>
+                            <div class="mt-5 flex flex-col gap-4" id="analytics-funnel"></div>
+                        </article>
+                    </div>
+
+                    <div class="grid-2-eq">
+                        <article class="surface-card">
+                            <h2 class="card-title">Where the good leads come from</h2>
+                            <p class="card-subtitle">Leads grouped by discovery source</p>
+                            <div class="mt-5 flex flex-col gap-4" id="analytics-sources"></div>
+                        </article>
+
+                        <article class="surface-card">
+                            <h2 class="card-title">Score distribution</h2>
+                            <p class="card-subtitle">Leads grouped by normalized score</p>
+                            <div class="mt-5">
+                                <svg id="analytics-calibration-svg" viewBox="0 0 420 150" class="w-full h-36" role="img" aria-label="Leads by score bucket"></svg>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- VIEW 6: PLANS & BILLING -->
+                <section id="view-billing" class="view-enter hidden">
+                    <div class="page-header">
+                        <div>
+                            <p class="page-eyebrow">Plans &amp; billing</p>
+                            <h1 class="page-title">Built for your next stage of growth.</h1>
+                            <p class="page-subtitle">Start focused. Scale when you’re ready. The right signals, at every stage.</p>
+                        </div>
+                    </div>
+
+                    <article class="surface-card mb-6">
+                        <div class="flex flex-wrap items-center justify-between gap-6">
+                            <div>
+                                <span class="pill pill-green">CLIENT ZERO</span>
+                                <h2 class="mt-3 text-lg font-bold text-slate-900">Your workspace is on the free pilot.</h2>
+                                <p class="mt-1 text-xs text-slate-500">Local FastAPI + SQLite instance. No payment method required.</p>
+                            </div>
+                            <div class="w-full max-w-xs">
+                                <div class="flex justify-between text-xs font-semibold mb-2">
+                                    <span id="billing-usage-text">0 / 250 used this cycle</span>
+                                    <span class="text-slate-400" id="billing-usage-pct">0% used</span>
+                                </div>
+                                <div class="bar-track"><div class="bar-fill" id="billing-usage-bar"></div></div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <div class="grid-3-eq mb-6">
+                        <article class="pricing-card">
+                            <div>
+                                <h3 class="text-lg font-bold">Starter</h3>
+                                <p class="text-xs text-slate-500">For independent operators.</p>
+                                <p class="price-figure">$399 <span class="text-sm font-normal text-slate-500">/ month</span></p>
+                                <p class="text-xs font-semibold">500 qualified leads / month</p>
+                                <p class="text-xs text-slate-400">1 workspace · 2 members</p>
+                                <div class="my-4 h-px bg-slate-100"></div>
+                                <ul class="flex flex-col gap-2 text-xs text-slate-600">
+                                    <li>✓ All 4 discovery sources</li>
+                                    <li>✓ On-demand deep research</li>
+                                    <li>✓ Gmail &amp; DM outreach</li>
+                                    <li>✓ Core performance analytics</li>
+                                </ul>
+                            </div>
+                            <button type="button" class="btn-secondary mt-6 w-full" data-plan="Starter">Choose Starter →</button>
+                        </article>
+
+                        <article class="pricing-card featured">
+                            <div>
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-lg font-bold">Growth</h3>
+                                    <span class="pill pill-violet">MOST POPULAR</span>
+                                </div>
+                                <p class="text-xs text-slate-500">For agencies finding their stride.</p>
+                                <p class="price-figure">$999 <span class="text-sm font-normal text-slate-500">/ month</span></p>
+                                <p class="text-xs font-semibold">2,000 qualified leads / month</p>
+                                <p class="text-xs text-slate-400">3 workspaces · 5 members</p>
+                                <div class="my-4 h-px bg-slate-100"></div>
+                                <ul class="flex flex-col gap-2 text-xs text-slate-600">
+                                    <li>✓ Everything in Starter</li>
+                                    <li>✓ Team inbox rotation</li>
+                                    <li>✓ Adaptive scoring weights</li>
+                                    <li>✓ Advanced funnel analytics</li>
+                                </ul>
+                            </div>
+                            <button type="button" class="btn-primary mt-6 w-full" data-plan="Growth">Choose Growth →</button>
+                        </article>
+
+                        <article class="pricing-card">
+                            <div>
+                                <h3 class="text-lg font-bold">Scale</h3>
+                                <p class="text-xs text-slate-500">For teams building momentum.</p>
+                                <p class="price-figure">$2,499 <span class="text-sm font-normal text-slate-500">/ month</span></p>
+                                <p class="text-xs font-semibold">6,000 qualified leads / month</p>
+                                <p class="text-xs text-slate-400">10 workspaces · 15 members</p>
+                                <div class="my-4 h-px bg-slate-100"></div>
+                                <ul class="flex flex-col gap-2 text-xs text-slate-600">
+                                    <li>✓ Everything in Growth</li>
+                                    <li>✓ Priority discovery runs</li>
+                                    <li>✓ Custom signal configurations</li>
+                                    <li>✓ Dedicated onboarding</li>
+                                </ul>
+                            </div>
+                            <button type="button" class="btn-secondary mt-6 w-full" data-plan="Scale">Choose Scale →</button>
+                        </article>
+                    </div>
+                </section>
+            </main>
+        </div>
     </div>
 
-    <div id="toast" class="toast fixed bottom-5 right-5 z-50 rounded-2xl bg-ink px-4 py-3 text-sm font-semibold text-white shadow-2xl" role="status"></div>
+    <!-- Command Palette (⌘K) -->
+    <div id="cmd-modal-backdrop" class="cmd-modal-backdrop" role="dialog" aria-modal="true" aria-label="Quick navigation">
+        <div class="cmd-modal">
+            <div class="border-b border-slate-100 p-3">
+                <input id="cmd-search-input" class="text-input" type="search" placeholder="Jump to a view or lead...">
+            </div>
+            <div class="p-2 flex flex-col gap-1" id="cmd-results"></div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script src="./app.js" defer></script>
 </body>

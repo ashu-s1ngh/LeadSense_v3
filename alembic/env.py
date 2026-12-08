@@ -9,7 +9,7 @@ from alembic import context
 
 from app.core.config import settings
 from app.db.base import Base
-from app.db.models import Lead, OutreachLog, ScanRun, TeamMember
+from app.db.models import Lead, OutreachLog, ScanRun, TeamMember, RadarConfig
 from app.db.session import anchored_url, engine_options
 
 

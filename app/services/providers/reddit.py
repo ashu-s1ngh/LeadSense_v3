@@ -15,7 +15,7 @@ from app.services.providers.base import (
 )
 
 logger = logging.getLogger(__name__)
-SUBREDDITS = ("forhire", "freelance_forhire")
+SUBREDDITS = ("SaaS", "startups", "Entrepreneur")
 PER_SUB = 10
 KEYWORD_RE = re.compile(r"^[A-Za-z0-9.][A-Za-z0-9 +.#_-]{0,49}$")
 
@@ -68,7 +68,7 @@ class RedditProvider:
                                 url=post_url,
                                 source="Reddit",
                                 author=clip_text(author),
-                                tech_stack=[keyword, "reddit", "freelance"],
+                                tech_stack=[keyword, "reddit", "b2b", "saas"],
                             )
                         )
                     except ValidationError:

@@ -216,3 +216,43 @@ class ScanRunResponse(BaseModel):
     error_type: Optional[str] = None
     started_at: datetime
     finished_at: Optional[datetime] = None
+
+ShortIcpText = Annotated[str, StringConstraints(min_length=1, max_length=200), PLAIN]
+ALLOWED_RADAR_SOURCES = Literal[
+    "product_hunt", "vc_funding", "show_hn", "reddit", "github", "youtube", "rss", "greenhouse"
+]
+
+
+class RadarConfigUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    industry: ShortIcpText = "B2B SaaS, AI tools"
+    company_size: Annotated[str, StringConstraints(min_length=1, max_length=100), PLAIN] = "2-50 employees"
+    offer: ShortIcpText = "Product videos & creative strategy"
+    target_location: ShortIcpText = "India"
+    enabled_sources: list[ALLOWED_RADAR_SOURCES] = Field(
+        default_factory=lambda: ["product_hunt", "vc_funding", "show_hn", "reddit", "github"],
+        max_length=10,
+    )
+    weight_gap: int = Field(default=40, ge=0, le=100)
+    weight_recency: int = Field(default=30, ge=0, le=100)
+    weight_fit: int = Field(default=20, ge=0, le=100)
+    weight_contact: int = Field(default=10, ge=0, le=100)
+    auto_tune: bool = True
+
+
+class RadarConfigResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    industry: str
+    company_size: str
+    offer: str
+    target_location: str
+    enabled_sources: list[str]
+    weight_gap: int
+    weight_recency: int
+    weight_fit: int
+    weight_contact: int
+    auto_tune: bool
+    updated_at: datetime

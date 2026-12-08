@@ -12,6 +12,18 @@ class ProgressionEngine:
             "django": 3,
             "flask": 3,
             "jwt": 3,
+            # Retainer-ready agency & launch signals
+            "product_hunt": 5,
+            "vc_funding": 5,
+            "funded": 5,
+            "retainer_fit": 5,
+            "needs_demo": 5,
+            "show_hn": 4,
+            "launch": 4,
+            "saas": 4,
+            "b2b": 4,
+            "youtube": 4,
+            "reddit": 3,
         }
 
     def calculate_score(self, lead_tech_stack: list[str]) -> int:
