@@ -28,7 +28,7 @@ from app.services.providers import (
     get_provider,
     list_sources,
 )
-from app.services.radar import apply_radar_scoring, build_radar_search_keyword
+from app.services.radar import apply_radar_scoring, build_radar_search_keyword, build_radar_search_keywords
 from app.services.scorer import ProgressionEngine
 
 logger = logging.getLogger(__name__)
@@ -209,18 +209,20 @@ async def sync_github_leads(
     actor: Actor = Depends(require_write_access),
 ):
     radar_cfg = None
-    effective_keyword = keyword
+    search_keywords = [keyword]
     if keyword == "radar":
         radar_cfg = (await db.execute(select(RadarConfig).order_by(RadarConfig.id.asc()).limit(1))).scalar_one_or_none()
-        effective_keyword = build_radar_search_keyword(radar_cfg)
+        search_keywords = build_radar_search_keywords(radar_cfg)
 
+    fetched_leads = []
     if source == "github":
         left = sync_cooldown.claim()
         if left > 0:
             raise HTTPException(status_code=429, detail=SYNC_TOO_SOON, headers={"Retry-After": str(math.ceil(left))})
         github_provider = GitHubProvider()
         try:
-            fetched_leads = await github_provider.fetch_leads(effective_keyword)
+            for kw in search_keywords:
+                fetched_leads.extend(await github_provider.fetch_leads(kw))
         except RateLimitError:
             logger.warning("GitHub sync refused: rate limit reached")
             raise HTTPException(status_code=429, detail=SYNC_RATE_LIMITED)
@@ -236,8 +238,10 @@ async def sync_github_leads(
         except ValueError:
             raise HTTPException(status_code=400, detail="Unknown lead source.") from None
 
+        active_keywords = search_keywords if source in {"show_hn", "reddit"} else [search_keywords[0]]
         try:
-            fetched_leads = await provider.fetch_leads(effective_keyword)
+            for kw in active_keywords:
+                fetched_leads.extend(await provider.fetch_leads(kw))
         except SourceRateLimitError:
             logger.warning("Source %s sync refused: rate limit reached", source)
             raise HTTPException(status_code=429, detail=f"{source} rate limit reached. Try again later.")

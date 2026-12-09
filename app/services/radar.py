@@ -15,17 +15,28 @@ SAFE_KEYWORD_RE = re.compile(r"^[A-Za-z0-9.][A-Za-z0-9 +.#-]{0,49}$")
 
 
 def _split_terms(raw: str) -> list[str]:
-    return [part.strip().lower() for part in re.split(r"[,;/]+", raw or "") if part.strip()]
+    return [part.strip().lower() for part in re.split(r"[,;/&]+", raw or "") if part.strip()]
+
+
+def build_radar_search_keywords(config: RadarConfig | None, max_keywords: int = 3) -> list[str]:
+    """Build up to `max_keywords` safe search keywords from the saved Radar ICP (industry first)."""
+    if config is None:
+        return ["saas"]
+
+    candidates = _split_terms(config.industry)
+    keywords: list[str] = []
+    for candidate in candidates:
+        if SAFE_KEYWORD_RE.fullmatch(candidate) and candidate not in keywords:
+            keywords.append(candidate)
+        if len(keywords) >= max_keywords:
+            break
+
+    return keywords or ["saas"]
 
 
 def build_radar_search_keyword(config: RadarConfig | None) -> str:
     """Pick a safe primary search keyword from the saved Radar ICP."""
-    if config is None:
-        return "saas"
-    for candidate in (*_split_terms(config.target_location), *_split_terms(config.industry)):
-        if SAFE_KEYWORD_RE.fullmatch(candidate):
-            return candidate
-    return "saas"
+    return build_radar_search_keywords(config, max_keywords=1)[0]
 
 
 def apply_radar_scoring(leads: Iterable[Lead], config: RadarConfig | None, engine: ProgressionEngine) -> None:
