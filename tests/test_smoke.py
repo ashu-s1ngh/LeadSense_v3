@@ -27,9 +27,9 @@ LEAD = {"title": "Fix my API", "url": "https://example.com/gig/1", "source": "ma
 
 
 def test_root_is_alive(client):
-    response = client.get("/")
-    assert response.status_code == 200
-    assert response.json()["status"] == "active"
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "/dashboard/"
 
 
 def test_health_reports_a_connected_database(client):

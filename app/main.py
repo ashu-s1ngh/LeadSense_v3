@@ -4,7 +4,7 @@ from errno import EINVAL
 from urllib.parse import urlsplit
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -218,9 +218,9 @@ async def hide_input_in_validation_errors(request: Request, exc: RequestValidati
 
 app.include_router(leads.router)
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 async def root():
-    return {"message": "Welcome to the LeadSense API!", "status": "active"}
+    return RedirectResponse(url="/dashboard/", status_code=307)
 
 @app.get("/health")
 async def health_check(db: AsyncSession = Depends(get_db)):
