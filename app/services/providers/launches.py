@@ -7,13 +7,11 @@ from app.core.url_security import is_public_https_url
 from app.schemas.lead import LeadCreate
 from app.services.providers.base import (
     ProviderError,
-    RateLimitError,
     TIMEOUT_SECONDS,
     clip_text,
-    parse_safe_xml,
-    read_limited_body,
-    strip_html,
     fetch_with_safe_redirects,
+    parse_safe_xml,
+    strip_html,
 )
 
 logger = logging.getLogger(__name__)
@@ -33,6 +31,10 @@ async def _fetch_rss_items(
     tags: list[str],
     keyword: str,
 ) -> list[LeadCreate]:
+    # Launch and VC funding feeds are already high-intent buying signals;
+    # keep all valid items regardless of literal keyword match and let
+    # apply_radar_scoring() rank ICP matches higher.
+    _ = keyword
     leads: list[LeadCreate] = []
     headers = {
         "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml",
@@ -67,8 +69,6 @@ async def _fetch_rss_items(
                     if link_el is not None:
                         link = str(link_el.attrib.get("href") or "").strip()
                 if not title or not link or not is_public_https_url(link):
-                    continue
-                if keyword and keyword.lower() not in ("all", "fastapi") and keyword.lower() not in title.lower():
                     continue
                 author = strip_html(
                     item.findtext("author") or item.findtext(f"{ATOM_NS}author/{ATOM_NS}name") or ""

@@ -4,22 +4,24 @@ import aiohttp
 from pydantic import ValidationError
 
 from app.core.config import settings
-from app.schemas.lead import LeadCreate
+from app.schemas.lead import TAG_MAX_LENGTH, LeadCreate
 from app.services.providers.base import (
     ProviderError,
-    RateLimitError,
     TIMEOUT_SECONDS,
     clip_text,
+    fetch_with_safe_redirects,
     is_public_https_url,
     parse_safe_xml,
-    read_limited_body,
     strip_html,
-    fetch_with_safe_redirects,
 )
 
 logger = logging.getLogger(__name__)
 ATOM_NS = "{http://www.w3.org/2005/Atom}"
 PER_FEED = 10
+
+
+def _parse_keywords(keyword: str) -> list[str]:
+    return [part.strip().lower() for part in (keyword or "").split(",") if part.strip()]
 
 
 class RSSProvider:
@@ -29,6 +31,9 @@ class RSSProvider:
         feeds = [feed.strip() for feed in settings.RSS_FEED_URLS if feed.strip()]
         if not feeds:
             return []
+
+        terms = _parse_keywords(keyword)
+        keep_all = not terms or any(term in ("all", "radar") for term in terms)
 
         leads: list[LeadCreate] = []
         headers = {"Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "LeadSense"}
@@ -55,6 +60,12 @@ class RSSProvider:
                 items = root.findall(".//item") or root.findall(f".//{ATOM_NS}entry")
                 for item in items[:PER_FEED]:
                     title = strip_html(item.findtext("title") or item.findtext(f"{ATOM_NS}title") or "")
+                    summary = strip_html(
+                        item.findtext("description")
+                        or item.findtext(f"{ATOM_NS}summary")
+                        or item.findtext(f"{ATOM_NS}content")
+                        or ""
+                    )
                     link = (item.findtext("link") or "").strip()
                     if not link:
                         link_el = item.find(f"{ATOM_NS}link")
@@ -62,13 +73,17 @@ class RSSProvider:
                             link = str(link_el.attrib.get("href") or "").strip()
                     if not title or not link or not is_public_https_url(link):
                         continue
-                    if keyword and keyword.lower() not in title.lower():
-                        # Keep feed items matching the keyword, or all if keyword is generic "all"
-                        if keyword.lower() != "all":
-                            continue
+
+                    searchable = f"{title} {summary}".lower()
+                    matched_terms = [term for term in terms if term in searchable]
+                    if not keep_all and not matched_terms:
+                        continue
+
                     author = strip_html(
                         item.findtext("author") or item.findtext(f"{ATOM_NS}author/{ATOM_NS}name") or ""
                     ) or "Unknown"
+                    tags = [clip_text(t, TAG_MAX_LENGTH) for t in matched_terms[:3]] if matched_terms else []
+                    tags.append("rss")
                     try:
                         leads.append(
                             LeadCreate(
@@ -76,7 +91,7 @@ class RSSProvider:
                                 url=link,
                                 source="RSS",
                                 author=clip_text(author),
-                                tech_stack=[keyword, "rss"],
+                                tech_stack=tags,
                             )
                         )
                     except ValidationError:

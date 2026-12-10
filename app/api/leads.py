@@ -36,6 +36,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/leads", tags=["Leads"])
 
 sync_cooldown = Cooldown(settings.SYNC_COOLDOWN_SECONDS)
+source_cooldowns = {src: Cooldown(settings.SYNC_COOLDOWN_SECONDS) for src in ("show_hn", "product_hunt", "vc_funding", "reddit", "youtube", "rss", "greenhouse")}
 SYNC_TOO_SOON = "Sync was started a moment ago. Try again shortly."
 SYNC_RATE_LIMITED = "GitHub rate limit reached. Try again later."
 SOURCE_PATTERN = r"^[a-z_]{2,20}$"
@@ -214,11 +215,14 @@ async def sync_github_leads(
         radar_cfg = (await db.execute(select(RadarConfig).order_by(RadarConfig.id.asc()).limit(1))).scalar_one_or_none()
         search_keywords = build_radar_search_keywords(radar_cfg)
 
-    fetched_leads = []
-    if source == "github":
-        left = sync_cooldown.claim()
+    cooldown = sync_cooldown if source == "github" else source_cooldowns.get(source)
+    if cooldown is not None:
+        left = cooldown.claim()
         if left > 0:
             raise HTTPException(status_code=429, detail=SYNC_TOO_SOON, headers={"Retry-After": str(math.ceil(left))})
+
+    fetched_leads = []
+    if source == "github":
         github_provider = GitHubProvider()
         try:
             for kw in search_keywords:
@@ -238,7 +242,12 @@ async def sync_github_leads(
         except ValueError:
             raise HTTPException(status_code=400, detail="Unknown lead source.") from None
 
-        active_keywords = search_keywords if source in {"show_hn", "reddit"} else [search_keywords[0]]
+        if source in {"show_hn", "reddit"}:
+            active_keywords = search_keywords
+        elif source in {"product_hunt", "vc_funding", "rss"} and keyword == "radar":
+            active_keywords = [",".join(search_keywords)]
+        else:
+            active_keywords = [search_keywords[0]]
         try:
             for kw in active_keywords:
                 fetched_leads.extend(await provider.fetch_leads(kw))

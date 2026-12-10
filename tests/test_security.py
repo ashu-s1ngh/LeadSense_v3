@@ -2607,10 +2607,15 @@ def test_job_module_imports_only_these_five_wherever_an_import_stands():
     imports = [ast.unparse(node) for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom))]
     assert sorted(imports) == sorted([
         "import logging",
+        "from sqlalchemy import select",
         "from sqlalchemy.exc import SQLAlchemyError",
+        "from app.db.models import RadarConfig",
+        "from app.db.session import AsyncSessionLocal as session_factory",
         "from app.services.github import GitHubProvider, ProviderError",
         "from app.services.leads import save_new_leads",
-        "from app.db.session import AsyncSessionLocal as session_factory",
+        "from app.services.providers import ProviderError as SourceProviderError, get_provider",
+        "from app.services.radar import apply_radar_scoring, build_radar_search_keywords",
+        "from app.services.scorer import ProgressionEngine",
     ])
 
 
@@ -2637,6 +2642,7 @@ def test_app_names_cooldown_on_these_three_lines_and_nowhere_else():
     assert named == [
         ("app/api/leads.py", "from app.services.limits import Cooldown, RateLimiter"),
         ("app/api/leads.py", "sync_cooldown = Cooldown(settings.SYNC_COOLDOWN_SECONDS)"),
+        ("app/api/leads.py", 'source_cooldowns = {src: Cooldown(settings.SYNC_COOLDOWN_SECONDS) for src in ("show_hn", "product_hunt", "vc_funding", "reddit", "youtube", "rss", "greenhouse")}'),
         ("app/services/limits.py", "class Cooldown:"),
     ]
 

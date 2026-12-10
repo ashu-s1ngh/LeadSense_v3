@@ -38,6 +38,28 @@
         }
     }
 
+    const SOURCE_LABELS = {
+        github: 'GitHub',
+        show_hn: 'Show HN',
+        product_hunt: 'Product Hunt',
+        vc_funding: 'VC Funding',
+        reddit: 'Reddit',
+        youtube: 'YouTube',
+        rss: 'RSS',
+        greenhouse: 'Greenhouse',
+        manual: 'Manual',
+    };
+
+    function normalizeSourceSlug(raw) {
+        const key = String(raw || 'github').trim().toLowerCase().replace(/[\s-]+/g, '_');
+        return SOURCE_LABELS[key] ? key : String(raw || 'github').trim().toLowerCase();
+    }
+
+    function formatSourceLabel(raw) {
+        const slug = normalizeSourceSlug(raw);
+        return SOURCE_LABELS[slug] || String(raw || 'github');
+    }
+
     function formatDate(value) {
         if (!value) return 'Recently';
         const d = new Date(value);
@@ -62,9 +84,13 @@
 
     function mapBackendLead(row) {
         const comfort = Number(row.comfort_score ?? 0);
-        const score = Math.min(100, Math.max(0, Math.round((comfort / 5) * 100)));
         const stack = Array.isArray(row.tech_stack) ? row.tech_stack : [];
         const rationale = Array.isArray(row.score_rationale) ? row.score_rationale : [];
+        const radarEntry = rationale.find((item) => typeof item === 'string' && /^Radar score:\s*(\d+)\/100/i.test(item));
+        const radarMatch = radarEntry ? radarEntry.match(/(\d+)\/100/) : null;
+        const score = radarMatch
+            ? Math.min(100, Math.max(0, Number(radarMatch[1])))
+            : Math.min(100, Math.max(0, Math.round((comfort / 5) * 100)));
         const status = normalizeStatus(row.status);
         const archived = String(row.status || '').toLowerCase() === 'archived';
         const company = row.author || hostLabel(row.url);
@@ -79,7 +105,8 @@
             category: row.category || 'ai_dev',
             confidenceTier: row.confidence_tier || 'medium_fit',
             signal: row.title || 'Untitled opportunity',
-            source: row.source || 'github',
+            source: formatSourceLabel(row.source || 'github'),
+            sourceSlug: normalizeSourceSlug(row.source || 'github'),
             comfortScore: comfort,
             score,
             status,
