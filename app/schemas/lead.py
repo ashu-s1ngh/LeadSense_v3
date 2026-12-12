@@ -151,6 +151,15 @@ class LeadUpdate(BaseModel):
     estimated_value: Optional[int] = Field(default=None, ge=0, le=10_000_000)
     notes: Optional[Annotated[str, StringConstraints(max_length=NOTES_MAX_LENGTH), PLAIN]] = None
 
+class TeamMemberCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    name: Annotated[str, StringConstraints(min_length=1, max_length=80), PLAIN]
+    role: Annotated[str, StringConstraints(min_length=1, max_length=80), PLAIN] = "Account Lead"
+    specialty: Annotated[str, StringConstraints(min_length=1, max_length=32), PLAIN] = "fullstack"
+    initials: Annotated[str, StringConstraints(min_length=1, max_length=4), PLAIN]
+    avatar_color: Annotated[str, StringConstraints(min_length=4, max_length=24), PLAIN] = "#17191c"
+
 
 class TeamMemberResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
