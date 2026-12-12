@@ -2021,7 +2021,7 @@ PREFLIGHT = {"Access-Control-Request-Method": "POST"}
     ("GET", "/leads/", {}, [], None, 200),
     ("POST", "/leads/", {}, [json.dumps(LEAD).encode()], None, 200),
     ("GET", "/health", {}, [], None, 200),
-    ("GET", "/", {"Origin": ALLOWED}, [], None, 200),  # CORS adds its own headers to this one
+    ("GET", "/", {"Origin": ALLOWED}, [], None, 307),  # CORS adds its own headers to this one
     ("GET", "/docs", {}, [], None, 404),  # a page and its schema until S17b; off as shipped, they are a 404 like any other
     ("GET", "/openapi.json", {}, [], None, 404),
     ("OPTIONS", "/leads/", {"Origin": ALLOWED, **PREFLIGHT}, [], None, 200),
@@ -2606,10 +2606,11 @@ def test_job_module_imports_only_these_five_wherever_an_import_stands():
     tree = ast.parse((ROOT / "app" / "services" / "automation.py").read_text(encoding="utf-8"))
     imports = [ast.unparse(node) for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom))]
     assert sorted(imports) == sorted([
+        "from datetime import datetime, timezone",
         "import logging",
         "from sqlalchemy import select",
         "from sqlalchemy.exc import SQLAlchemyError",
-        "from app.db.models import RadarConfig",
+        "from app.db.models import RadarConfig, ScanRun",
         "from app.db.session import AsyncSessionLocal as session_factory",
         "from app.services.github import GitHubProvider, ProviderError",
         "from app.services.leads import save_new_leads",

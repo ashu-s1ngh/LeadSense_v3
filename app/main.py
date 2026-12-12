@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from app.api import leads
+from app.api import leads, agency
 from app.core.body_limit import BodyLimitMiddleware
 from app.core.config import settings
 from app.core.host_check import HostCheckMiddleware
@@ -217,6 +217,7 @@ async def hide_input_in_validation_errors(request: Request, exc: RequestValidati
     return JSONResponse(status_code=422, content={"detail": errors})
 
 app.include_router(leads.router)
+app.include_router(agency.router)
 
 @app.get("/", include_in_schema=False)
 async def root():

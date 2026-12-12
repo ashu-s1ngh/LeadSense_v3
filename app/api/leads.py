@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import logging
 import math
 
@@ -8,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import Actor, require_write_access
 from app.core.config import settings
-from app.db.models import Lead, RadarConfig
+from app.db.models import Lead, RadarConfig, ScanRun
 from app.db.session import get_db
 from app.schemas.lead import (
     LeadResponse,
@@ -60,6 +61,35 @@ async def _get_or_create_radar(db: AsyncSession) -> RadarConfig:
         await db.commit()
         await db.refresh(config)
     return config
+
+async def _record_scan_run(
+    db: AsyncSession,
+    *,
+    source: str,
+    keyword: str,
+    status: str,
+    started_at: datetime,
+    fetched_count: int = 0,
+    saved_count: int = 0,
+    error_type: str | None = None,
+) -> None:
+    try:
+        db.add(
+            ScanRun(
+                source=source[:64],
+                keyword=keyword[:80],
+                status=status,
+                fetched_count=fetched_count,
+                saved_count=saved_count,
+                skipped_count=max(0, fetched_count - saved_count),
+                error_type=error_type[:80] if error_type else None,
+                started_at=started_at,
+                finished_at=datetime.now(timezone.utc),
+            )
+        )
+        await db.commit()
+    except Exception:
+        await db.rollback()
 
 
 @router.post("/", response_model=LeadResponse)
@@ -221,21 +251,26 @@ async def sync_github_leads(
         if left > 0:
             raise HTTPException(status_code=429, detail=SYNC_TOO_SOON, headers={"Retry-After": str(math.ceil(left))})
 
+    started_at = datetime.now(timezone.utc)
     fetched_leads = []
     if source == "github":
         github_provider = GitHubProvider()
         try:
             for kw in search_keywords:
                 fetched_leads.extend(await github_provider.fetch_leads(kw))
-        except RateLimitError:
+        except RateLimitError as error:
             logger.warning("GitHub sync refused: rate limit reached")
+            await _record_scan_run(db, source=source, keyword=",".join(search_keywords), status="failed", started_at=started_at, error_type=type(error).__name__)
             raise HTTPException(status_code=429, detail=SYNC_RATE_LIMITED)
         except TokenRefusedError as error:
             logger.error("GitHub sync failed: %s", error)
+            await _record_scan_run(db, source=source, keyword=",".join(search_keywords), status="failed", started_at=started_at, error_type=type(error).__name__)
             raise HTTPException(status_code=502, detail="Could not fetch leads from GitHub.")
-        except Exception:
+        except Exception as error:
             logger.exception("GitHub sync failed")
+            await _record_scan_run(db, source=source, keyword=",".join(search_keywords), status="failed", started_at=started_at, error_type=type(error).__name__)
             raise HTTPException(status_code=502, detail="Could not fetch leads from GitHub.")
+        used_keywords = ",".join(search_keywords)
     else:
         try:
             provider = get_provider(source)
@@ -248,20 +283,21 @@ async def sync_github_leads(
             active_keywords = [",".join(search_keywords)]
         else:
             active_keywords = [search_keywords[0]]
+        used_keywords = ",".join(active_keywords)
         try:
             for kw in active_keywords:
                 fetched_leads.extend(await provider.fetch_leads(kw))
-        except SourceRateLimitError:
+        except SourceRateLimitError as error:
             logger.warning("Source %s sync refused: rate limit reached", source)
+            await _record_scan_run(db, source=source, keyword=used_keywords, status="failed", started_at=started_at, error_type=type(error).__name__)
             raise HTTPException(status_code=429, detail=f"{source} rate limit reached. Try again later.")
-        except SourceTokenRefusedError as error:
+        except (SourceTokenRefusedError, SourceProviderError) as error:
             logger.error("Source %s sync failed: %s", source, error)
+            await _record_scan_run(db, source=source, keyword=used_keywords, status="failed", started_at=started_at, error_type=type(error).__name__)
             raise HTTPException(status_code=502, detail=f"Could not fetch leads from {source}.")
-        except SourceProviderError as error:
-            logger.error("Source %s sync failed: %s", source, error)
-            raise HTTPException(status_code=502, detail=f"Could not fetch leads from {source}.")
-        except Exception:
+        except Exception as error:
             logger.exception("Source %s sync failed", source)
+            await _record_scan_run(db, source=source, keyword=used_keywords, status="failed", started_at=started_at, error_type=type(error).__name__)
             raise HTTPException(status_code=502, detail=f"Could not fetch leads from {source}.")
 
     saved = await save_new_leads(db, fetched_leads)
@@ -273,4 +309,13 @@ async def sync_github_leads(
             await db.commit()
             for item in saved:
                 await db.refresh(item)
+    await _record_scan_run(
+        db,
+        source=source,
+        keyword=used_keywords,
+        status="success",
+        started_at=started_at,
+        fetched_count=len(fetched_leads),
+        saved_count=len(saved),
+    )
     return saved
