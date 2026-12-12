@@ -127,9 +127,12 @@
     const state = {
         route: 'radar',
         queueTab: 'active',
+        outreachTab: 'due',
         currentLeadId: null,
         pitchMode: 'email',
         leads: [],
+        dueOutreach: [],
+        team: [],
         lastSyncAt: null,
         search: '',
         sourceFilter: 'all',
@@ -394,7 +397,12 @@
 
     function renderOutreach() {
         const active = state.leads.filter((l) => !l.archived);
-        const inOutreach = active.filter((l) => l.status === 'In outreach').length;
+        const queuedLeadIds = new Set(state.dueOutreach.map((item) => Number(item.lead_id)));
+        const ready = active.filter((l) => !queuedLeadIds.has(Number(l.id)) && ['New', 'Qualified'].includes(l.status));
+        const sent = active.filter((l) => l.status === 'In outreach');
+        const repliedList = active.filter((l) => ['Replied', 'Booked', 'Won'].includes(l.status));
+
+        const inOutreach = sent.length;
         const replied = active.filter((l) => l.status === 'Replied').length;
         const booked = active.filter((l) => l.status === 'Booked' || l.status === 'Won').length;
 
@@ -405,24 +413,83 @@
             <article class="kpi-card"><p class="kpi-label">Booked</p><div class="kpi-bottom"><p class="kpi-value">${booked}</p><span class="kpi-meta">Converted</span></div></article>
         `;
 
-        $('outreach-due-badge').textContent = `${active.length} lead${active.length === 1 ? '' : 's'}`;
-        if (!active.length) {
-            $('outreach-due-list').innerHTML = '<p class="py-6 text-sm text-slate-400">No leads available for outreach yet. Run discovery first.</p>';
+        if ($('outreach-tab-due')) $('outreach-tab-due').textContent = state.dueOutreach.length;
+        if ($('outreach-tab-ready')) $('outreach-tab-ready').textContent = ready.length;
+        if ($('outreach-tab-sent')) $('outreach-tab-sent').textContent = sent.length;
+        if ($('outreach-tab-replied')) $('outreach-tab-replied').textContent = repliedList.length;
+
+        document.querySelectorAll('[data-outreach-tab]').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.outreachTab === state.outreachTab);
+        });
+
+        const listEl = $('outreach-due-list');
+        if (state.outreachTab === 'due') {
+            $('outreach-due-badge').textContent = `${state.dueOutreach.length} due`;
+            listEl.innerHTML = state.dueOutreach.length
+                ? state.dueOutreach.slice(0, 20).map((item) => {
+                    const lead = state.leads.find((l) => Number(l.id) === Number(item.lead_id));
+                    const company = lead ? lead.company : `Lead #${item.lead_id}`;
+                    return `
+                        <div class="flex flex-wrap items-center justify-between gap-4 py-3.5">
+                            <div class="min-w-[140px]">
+                                <p class="row-title">${escapeHtml(company)}</p>
+                                <p class="row-sub">Step ${escapeHtml(item.step_number)} · ${escapeHtml(item.channel)}</p>
+                            </div>
+                            <div class="flex-1 min-w-[180px]">
+                                <p class="row-title font-medium">${escapeHtml(item.subject)}</p>
+                                <p class="row-sub">${escapeHtml(item.body.slice(0, 90))}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" class="btn-secondary" data-open-lead="${escapeHtml(item.lead_id)}">Review</button>
+                                <button type="button" class="btn-primary" data-mark-sent="${escapeHtml(item.id)}">Mark sent</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('')
+                : '<p class="py-6 text-sm text-slate-400">Nothing due right now. Switch to the Ready tab to queue Step 1.</p>';
             return;
         }
-        $('outreach-due-list').innerHTML = active.slice(0, 8).map((lead) => `
-            <div class="flex flex-wrap items-center justify-between gap-4 py-3.5">
-                <div class="min-w-[140px]">
-                    <p class="row-title">${escapeHtml(lead.company)}</p>
-                    <p class="row-sub">${escapeHtml(lead.source)} · Score ${escapeHtml(lead.score)}</p>
+
+        if (state.outreachTab === 'ready') {
+            $('outreach-due-badge').textContent = `${ready.length} ready`;
+            listEl.innerHTML = ready.length
+                ? ready.slice(0, 20).map((lead) => `
+                    <div class="flex flex-wrap items-center justify-between gap-4 py-3.5">
+                        <div class="min-w-[140px]">
+                            <p class="row-title">${escapeHtml(lead.company)}</p>
+                            <p class="row-sub">${escapeHtml(lead.source)} · Score ${escapeHtml(lead.score)}</p>
+                        </div>
+                        <div class="flex-1 min-w-[180px]">
+                            <p class="row-title font-medium">${escapeHtml(lead.signal)}</p>
+                            <p class="row-sub">${escapeHtml(lead.status)}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" class="btn-secondary" data-queue-outreach="${escapeHtml(lead.id)}">Queue Step 1</button>
+                            <button type="button" class="btn-secondary" data-open-lead="${escapeHtml(lead.id)}">Review →</button>
+                        </div>
+                    </div>
+                `).join('')
+                : '<p class="py-6 text-sm text-slate-400">No uncontacted leads left. Run discovery for fresh signals.</p>';
+            return;
+        }
+
+        const items = state.outreachTab === 'sent' ? sent : repliedList;
+        $('outreach-due-badge').textContent = `${items.length} ${state.outreachTab}`;
+        listEl.innerHTML = items.length
+            ? items.slice(0, 20).map((lead) => `
+                <div class="flex flex-wrap items-center justify-between gap-4 py-3.5">
+                    <div class="min-w-[140px]">
+                        <p class="row-title">${escapeHtml(lead.company)}</p>
+                        <p class="row-sub">${escapeHtml(lead.source)} · Score ${escapeHtml(lead.score)}</p>
+                    </div>
+                    <div class="flex-1 min-w-[180px]">
+                        <p class="row-title font-medium">${escapeHtml(lead.signal)}</p>
+                        <p class="row-sub">${escapeHtml(lead.status)}</p>
+                    </div>
+                    <button type="button" class="btn-secondary" data-open-lead="${escapeHtml(lead.id)}">Review →</button>
                 </div>
-                <div class="flex-1 min-w-[180px]">
-                    <p class="row-title font-medium">${escapeHtml(lead.signal)}</p>
-                    <p class="row-sub">${escapeHtml(lead.status)}</p>
-                </div>
-                <button type="button" class="btn-secondary" data-open-lead="${escapeHtml(lead.id)}">Review →</button>
-            </div>
-        `).join('');
+            `).join('')
+            : `<p class="py-6 text-sm text-slate-400">No leads in ${escapeHtml(state.outreachTab)} yet.</p>`;
     }
 
     function renderAnalytics() {
@@ -520,10 +587,21 @@
 
     async function loadBackendLeads() {
         try {
-            const resp = await fetch(`${API_BASE}/leads/?limit=500`, { signal: AbortSignal.timeout(8000) });
-            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-            const rows = await resp.json();
-            state.leads = Array.isArray(rows) ? rows.map(mapBackendLead) : [];
+            const pageSize = 500;
+            const maxPages = 10;
+            const allRows = [];
+            for (let page = 0; page < maxPages; page++) {
+                const offset = page * pageSize;
+                const resp = await fetch(`${API_BASE}/leads/?limit=${pageSize}&offset=${offset}`, {
+                    signal: AbortSignal.timeout(8000),
+                });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const rows = await resp.json();
+                if (!Array.isArray(rows) || !rows.length) break;
+                allRows.push(...rows);
+                if (rows.length < pageSize) break;
+            }
+            state.leads = allRows.map(mapBackendLead);
             if (!state.currentLeadId && state.leads.length) {
                 state.currentLeadId = state.leads[0].id;
             }
@@ -539,6 +617,49 @@
         if (state.route === 'dossier') renderDossier();
         if (state.route === 'outreach') renderOutreach();
         if (state.route === 'analytics') renderAnalytics();
+    }
+
+    async function loadRecentRuns() {
+        try {
+            const resp = await fetch(`${API_BASE}/runs/recent?limit=8`, { signal: AbortSignal.timeout(5000) });
+            if (!resp.ok) return;
+            const runs = await resp.json();
+            if (!Array.isArray(runs) || !runs.length) return;
+            const latestTime = new Date(runs[0].started_at).getTime();
+            const batch = runs.filter((r) => Math.abs(latestTime - new Date(r.started_at).getTime()) <= 120000);
+            const totalSaved = batch.reduce((sum, r) => sum + (Number(r.saved_count) || 0), 0);
+            const sourcesList = Array.from(new Set(batch.map((r) => formatSourceLabel(r.source))));
+            const el = $('radar-last-discovery');
+            if (el) {
+                el.textContent = `${formatDate(runs[0].started_at)} · +${totalSaved} (${sourcesList.length} source${sourcesList.length === 1 ? '' : 's'})`;
+                el.title = sourcesList.join(', ');
+            }
+        } catch {
+            // Keep default label if API is unreachable
+        }
+    }
+
+    async function loadDueOutreach() {
+        try {
+            const resp = await fetch(`${API_BASE}/outreach/due?limit=50`, { signal: AbortSignal.timeout(5000) });
+            if (!resp.ok) return;
+            const rows = await resp.json();
+            state.dueOutreach = Array.isArray(rows) ? rows : [];
+            if (state.route === 'outreach') renderOutreach();
+        } catch {
+            // Keep existing queue state if unreachable
+        }
+    }
+
+    async function loadTeamMembers() {
+        try {
+            const resp = await fetch(`${API_BASE}/team`, { signal: AbortSignal.timeout(5000) });
+            if (!resp.ok) return;
+            const rows = await resp.json();
+            state.team = Array.isArray(rows) ? rows : [];
+        } catch {
+            // Keep empty team list if unreachable
+        }
     }
 
     async function updateLeadStatus(leadId, backendStatus) {
@@ -658,6 +779,7 @@
         state.lastSyncAt = new Date();
         $('radar-last-discovery').textContent = 'Just now';
         await loadBackendLeads();
+        await loadRecentRuns();
         showToast(`Discovery complete: ${totalNew} new lead(s) saved.`);
     }
 
@@ -709,6 +831,14 @@
             navigate(routeBtn.dataset.route);
             return;
         }
+
+        const outreachTabBtn = e.target.closest('[data-outreach-tab]');
+        if (outreachTabBtn) {
+            state.outreachTab = outreachTabBtn.dataset.outreachTab;
+            renderOutreach();
+            return;
+        }
+        
         const openLeadBtn = e.target.closest('[data-open-lead]');
         if (openLeadBtn) {
             navigate('dossier', { leadId: openLeadBtn.dataset.openLead });
@@ -724,6 +854,42 @@
             });
             return;
         }
+        const markSentBtn = e.target.closest('[data-mark-sent]');
+        if (markSentBtn) {
+            fetch(`${API_BASE}/outreach/${encodeURIComponent(markSentBtn.dataset.markSent)}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'sent' }),
+                signal: AbortSignal.timeout(5000),
+            }).then(async (resp) => {
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => ({}));
+                    showToast(err.detail || `Could not mark sent (${resp.status}).`);
+                    return;
+                }
+                showToast('Marked outreach step as sent.');
+                await Promise.all([loadDueOutreach(), loadBackendLeads()]);
+            }).catch(() => showToast('Could not reach FastAPI server.'));
+            return;
+        }
+        const queueOutreachBtn = e.target.closest('[data-queue-outreach]');
+        if (queueOutreachBtn) {
+            fetch(`${API_BASE}/leads/${encodeURIComponent(queueOutreachBtn.dataset.queueOutreach)}/outreach`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ step_number: 1, channel: 'email' }),
+                signal: AbortSignal.timeout(5000),
+            }).then(async (resp) => {
+                if (!resp.ok) {
+                    showToast(`Could not queue outreach (${resp.status}).`);
+                    return;
+                }
+                showToast('Queued Step 1 in Due Today.');
+                await loadDueOutreach();
+            }).catch(() => showToast('Could not reach FastAPI server.'));
+            return;
+        }
+
         const switchBtn = e.target.closest('.switch-btn[role="switch"]');
         if (switchBtn) {
             const next = switchBtn.getAttribute('aria-checked') !== 'true';
@@ -858,4 +1024,7 @@
     navigate('radar');
     loadRadarConfig();
     loadBackendLeads();
+    loadRecentRuns();
+    loadDueOutreach();
+    loadTeamMembers();
 })();

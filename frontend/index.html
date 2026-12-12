@@ -401,13 +401,18 @@
 
                     <div class="grid-2-1 mb-5">
                         <article class="surface-card">
-                            <div class="flex items-center justify-between">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
                                 <div class="flex items-center gap-3">
-                                    <h2 class="card-title">Ready for outreach</h2>
+                                    <h2 class="card-title">Outreach pipeline</h2>
                                     <span class="pill pill-violet" id="outreach-due-badge">0 leads</span>
                                 </div>
+                                <div class="tab-group" id="outreach-tabs">
+                                    <button type="button" class="tab-btn active" data-outreach-tab="due">Due <span class="tab-count" id="outreach-tab-due">0</span></button>
+                                    <button type="button" class="tab-btn" data-outreach-tab="ready">Ready <span class="tab-count" id="outreach-tab-ready">0</span></button>
+                                    <button type="button" class="tab-btn" data-outreach-tab="sent">Sent <span class="tab-count" id="outreach-tab-sent">0</span></button>
+                                    <button type="button" class="tab-btn" data-outreach-tab="replied">Replied <span class="tab-count" id="outreach-tab-replied">0</span></button>
+                                </div>
                             </div>
-                            <p class="card-subtitle">Active leads queued from your database.</p>
                             <div class="mt-4 divide-y divide-slate-100" id="outreach-due-list"></div>
                         </article>
 
