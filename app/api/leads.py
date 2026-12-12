@@ -31,6 +31,7 @@ from app.services.providers import (
 )
 from app.services.radar import apply_radar_scoring, build_radar_search_keyword, build_radar_search_keywords
 from app.services.scorer import ProgressionEngine
+from app.services.enrichment import research_lead_website
 
 logger = logging.getLogger(__name__)
 
@@ -195,6 +196,48 @@ async def get_similar_leads(lead_id: int, db: AsyncSession = Depends(get_db)):
 
     ranked = sorted(candidates, key=similarity_key, reverse=True)
     return ranked[:3]
+
+
+@router.post("/{lead_id}/research")
+async def research_lead(
+    lead_id: int,
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(require_write_access),
+):
+    lead = (await db.execute(select(Lead).where(Lead.id == lead_id))).scalar_one_or_none()
+    if lead is None:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    try:
+        result = await research_lead_website(lead.url)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from None
+
+    if result["contact_email"]:
+        lead.contact_email = result["contact_email"][:255]
+        lead.email_source = result["email_source"]
+    lead.mx_verified = bool(result["mx_verified"])
+    lead.mx_checked_at = datetime.now(timezone.utc)
+
+    existing_rationale = list(lead.score_rationale or [])
+    for gap in result["detected_gaps"]:
+        if gap not in existing_rationale:
+            existing_rationale.append(gap[:120])
+    lead.score_rationale = existing_rationale[:8]
+
+    radar_cfg = (await db.execute(select(RadarConfig).order_by(RadarConfig.id.asc()).limit(1))).scalar_one_or_none()
+    if radar_cfg is not None:
+        apply_radar_scoring([lead], radar_cfg, ProgressionEngine())
+
+    await db.commit()
+    await db.refresh(lead)
+    return {
+        "lead": LeadResponse.model_validate(lead),
+        "company_summary": result["company_summary"],
+        "detected_gaps": result["detected_gaps"],
+        "mx_label": result["mx_label"],
+        "pages_checked": result["pages_checked"],
+    }
 
 
 @router.patch("/{lead_id}", response_model=LeadResponse)

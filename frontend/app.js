@@ -375,8 +375,8 @@
         $('dossier-contact-name').textContent = lead.contactName;
         $('dossier-contact-role').textContent = `Source: ${lead.source}`;
         $('dossier-email-status').innerHTML = lead.contactEmail
-            ? `<span class="pill pill-green">${lead.mxVerified ? '✓ MX verified' : 'Email found'}</span><p class="mt-2 text-sm font-medium text-slate-800">${escapeHtml(lead.contactEmail)}</p>`
-            : '<span class="pill pill-neutral">No email extracted yet</span>';
+            ? `<span class="pill pill-green">${lead.mxVerified ? '✓ Domain accepts email (MX)' : 'Public email found'}</span><p class="mt-2 text-sm font-medium text-slate-800">${escapeHtml(lead.contactEmail)}</p>`
+            : `<span class="pill pill-neutral">${lead.mxVerified ? 'Domain accepts email (MX) · No public email' : 'No email extracted yet'}</span>`;
 
         updatePitchBox(lead);
     }
@@ -986,6 +986,37 @@
         renderDossier();
         showToast('Regenerated plain-text pitch.');
     });
+
+    $('dossier-research-btn')?.addEventListener('click', async () => {
+        const lead = state.leads.find((l) => l.id === state.currentLeadId);
+        if (!lead) return;
+        const btn = $('dossier-research-btn');
+        btn.disabled = true;
+        btn.textContent = 'Researching...';
+        try {
+            const resp = await fetch(`${API_BASE}/leads/${encodeURIComponent(lead.id)}/research`, {
+                method: 'POST',
+                signal: AbortSignal.timeout(20000),
+            });
+            if (!resp.ok) {
+                const err = await resp.json().catch(() => ({}));
+                showToast(err.detail || `Research failed (${resp.status}).`);
+                return;
+            }
+            const data = await resp.json();
+            const mapped = mapBackendLead(data.lead);
+            const idx = state.leads.findIndex((l) => l.id === mapped.id);
+            if (idx !== -1) state.leads[idx] = mapped;
+            renderDossier();
+            showToast(mapped.contactEmail ? `Found ${mapped.contactEmail} (${data.mx_label})` : `Checked site · ${data.mx_label}`);
+        } catch {
+            showToast('Could not reach FastAPI server for research.');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🔍 Research lead';
+        }
+    });
+    
     $('dossier-booked-btn')?.addEventListener('click', async () => {
         const lead = state.leads.find((l) => l.id === state.currentLeadId);
         if (!lead) return;
